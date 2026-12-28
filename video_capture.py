@@ -1,40 +1,25 @@
-import cv2
+"""Webcam capture and approximate per-frame loop rate."""
 import time
+import cv2
+from vision_utils import camera_args, camera_session, read_frame, quit_requested
 
-# Webcam open karna
-cap = cv2.VideoCapture(0)
-prev_time = time.time()  # 0 ki jagah current time se initialize karo
 
-while True:
-    # 1. Frame read karna
-    ret, frame = cap.read()
-    
-    if not ret:
-        print("Frame receive nahi hua. Exiting...")
-        break
+def main(argv=None):
+    args = camera_args(__doc__, argv)
+    with camera_session(args.camera) as cap:
+        previous = None
+        while True:
+            frame = read_frame(cap)
+            current = time.perf_counter()
+            delta = current - previous if previous is not None else 0
+            previous = current
+            fps = 1 / delta if delta > 0 else 0
+            cv2.putText(frame, f"Loop FPS: {fps:.1f}", (10, 50),
+                        cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+            cv2.imshow("Video capture", frame)
+            if quit_requested():
+                break
 
-    # 4. FPS calculation
-    current_time = time.time()
-    time_def = current_time - prev_time
-    prev_time = current_time
-    
-    # divide-by-zero avoid karne ke liye check
-    if time_def > 0:
-        fps = 1 / time_def
-    else:
-        fps = 0
 
-    # 5. Rendering on camera feed
-    cv2.putText(frame, f"FPS: {int(fps)}", (10, 50),
-                cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
-        
-    # 2. Frame ko 'video capture' window mein display karna
-    cv2.imshow('video capture', frame)
-    
-    # 3. Agar 'q' press ho toh loop tod dena
-    if cv2.waitKey(1) & 0xFF == ord('q'):
-        break
-
-# Cleanup
-cap.release()
-cv2.destroyAllWindows()
+if __name__ == "__main__":
+    main()

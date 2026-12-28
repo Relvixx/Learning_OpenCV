@@ -1,30 +1,29 @@
+"""Legacy MediaPipe Pose learning exercise."""
 import cv2
 import mediapipe as mp
+from vision_utils import camera_args, camera_session, read_frame, quit_requested
 
-# MediaPipe Pose setup
-mp_pose = mp.solutions.pose
-pose = mp_pose.Pose(static_image_mode=False, min_detection_confidence=0.5)
-mp_draw = mp.solutions.drawing_utils
 
-cap = cv2.VideoCapture(0)
+def main(argv=None):
+    args = camera_args(__doc__, argv)
+    pose_module = mp.solutions.pose
+    drawing = mp.solutions.drawing_utils
+    with camera_session(args.camera) as cap, pose_module.Pose(
+        static_image_mode=False, min_detection_confidence=0.5
+    ) as pose:
+        while True:
+            frame = read_frame(cap)
+            result = pose.process(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+            if result.pose_landmarks:
+                drawing.draw_landmarks(
+                    frame, result.pose_landmarks, pose_module.POSE_CONNECTIONS,
+                    drawing.DrawingSpec(color=(245, 117, 66), thickness=2, circle_radius=2),
+                    drawing.DrawingSpec(color=(245, 66, 230), thickness=2, circle_radius=2)
+                )
+            cv2.imshow("Pose Tracking", frame)
+            if quit_requested():
+                break
 
-while cap.isOpened():
-    ret, frame = cap.read()
-    if not ret: break
 
-    # BGR to RGB conversion
-    rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-    results = pose.process(rgb_frame)
-
-    # Pose landmarks draw karna
-    if results.pose_landmarks:
-        mp_draw.draw_landmarks(frame, results.pose_landmarks, mp_pose.POSE_CONNECTIONS,
-                               mp_draw.DrawingSpec(color=(245,117,66), thickness=2, circle_radius=2),
-                               mp_draw.DrawingSpec(color=(245,66,230), thickness=2, circle_radius=2))
-
-    cv2.imshow('Pose Tracking', frame)
-    if cv2.waitKey(1) & 0xFF == ord('q'):
-        break
-
-cap.release()
-cv2.destroyAllWindows()
+if __name__ == "__main__":
+    main()
