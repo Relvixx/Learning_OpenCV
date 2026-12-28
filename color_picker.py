@@ -1,28 +1,32 @@
+"""Click an image pixel to inspect its BGR and HSV coordinates."""
+import argparse
+from pathlib import Path
 import cv2
-import numpy as np
+from vision_utils import ROOT, load_bgr, pixel_colors
 
-def get_color(event, x, y, flags, param):
+
+def get_color(event, x, y, _flags, image):
     if event == cv2.EVENT_LBUTTONDOWN:
-        # 1. Pixel ka BGR color nikalo (hint: row aur column ka order yaad rakhna)
-        bgr_color = img[y,x]
-        print(f"BGR: {bgr_color}")
+        try:
+            bgr, hsv = pixel_colors(image, x, y)
+        except ValueError:
+            return
+        print(f"BGR: {bgr}\nHSV: {hsv}\n{'-' * 20}")
 
-        # 2. BGR ko HSV mein convert karo
-        bgr_array = np.uint8([[bgr_color]])
-        hsv_array = cv2.cvtColor(bgr_array, cv2.COLOR_BGR2HSV)
-        
-        hsv_color = hsv_array[0][0]
-        print(f"HSV: {hsv_color}")
-        print("-" * 20)
 
-# 3. 'image_58d9dd.png' ko load karo
-img = cv2.imread(r"C:\\Volume D\\90 day,s robotics challenge\\Learning_OpenCV\\WhatsApp Image 2025-12-21 at 9.42.14 AM.jpeg")
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("image", nargs="?", type=Path,
+                        default=ROOT / "color_picker.jpg")
+    args = parser.parse_args(argv)
+    image = load_bgr(args.image)
+    try:
+        cv2.imshow("Color Picker", image)
+        cv2.setMouseCallback("Color Picker", get_color, image)
+        cv2.waitKey(0)
+    finally:
+        cv2.destroyAllWindows()
 
-# Image ko display karo
-cv2.imshow('Color Picker', img)
 
-# 4. Mouse callback function lagao (humare function ka naam yahan aayega)
-cv2.setMouseCallback('Color Picker', get_color)
-
-# 5. Window ko open rakho jab tak key press na ho
-cv2.waitKey(0)
+if __name__ == "__main__":
+    main()
